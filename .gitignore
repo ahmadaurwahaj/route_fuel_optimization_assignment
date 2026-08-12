@@ -1,0 +1,17 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+db.sqlite3
+*.egg-info/
+dist/
+build/
+.DS_Store
+*.log
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+.exit_cache/
+.highway_cache/
