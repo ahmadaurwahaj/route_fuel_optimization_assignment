@@ -1,0 +1,122 @@
+{
+  "info": {
+    "name": "Route Fuel Optimization",
+    "description": "Demonstrates the /api/route/ endpoint of the route-fuel-optimization service.\nImport this collection into Postman, set the {{base_url}} variable, and run the requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Short trip (fits in one tank)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=Chicago, IL&end=Milwaukee, WI",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""],
+          "query": [
+            { "key": "start", "value": "Chicago, IL" },
+            { "key": "end", "value": "Milwaukee, WI" }
+          ]
+        },
+        "description": "About 90 miles -- no stop required, but total_cost is still reported at the cheapest corridor price."
+      }
+    },
+    {
+      "name": "Medium trip (one stop)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=Chicago, IL&end=Dallas, TX",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""],
+          "query": [
+            { "key": "start", "value": "Chicago, IL" },
+            { "key": "end", "value": "Dallas, TX" }
+          ]
+        },
+        "description": "About 970 miles -- one optimal fuel stop chosen by the lookahead algorithm."
+      }
+    },
+    {
+      "name": "Cross-country (multiple stops)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=New York, NY&end=Los Angeles, CA",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""],
+          "query": [
+            { "key": "start", "value": "New York, NY" },
+            { "key": "end", "value": "Los Angeles, CA" }
+          ]
+        },
+        "description": "About 2800 miles -- several stops, response geometry is downsampled by default."
+      }
+    },
+    {
+      "name": "Full geometry (large payload)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=New York, NY&end=Los Angeles, CA&geometry=full",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""],
+          "query": [
+            { "key": "start", "value": "New York, NY" },
+            { "key": "end", "value": "Los Angeles, CA" },
+            { "key": "geometry", "value": "full" }
+          ]
+        },
+        "description": "Same trip but with the raw ORS polyline (thousands of points)."
+      }
+    },
+    {
+      "name": "Geometry omitted",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=Denver, CO&end=Salt Lake City, UT&geometry=none",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""],
+          "query": [
+            { "key": "start", "value": "Denver, CO" },
+            { "key": "end", "value": "Salt Lake City, UT" },
+            { "key": "geometry", "value": "none" }
+          ]
+        },
+        "description": "Skip the polyline entirely when the caller only needs stops and cost."
+      }
+    },
+    {
+      "name": "Missing parameters (400)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        },
+        "description": "Sanity check: missing start/end returns 400 with field-level errors."
+      }
+    },
+    {
+      "name": "Unknown location (422)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=Not A Real Place 12345&end=Chicago, IL",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""],
+          "query": [
+            { "key": "start", "value": "Not A Real Place 12345" },
+            { "key": "end", "value": "Chicago, IL" }
+          ]
+        },
+        "description": "Sanity check: an unresolvable location returns 422 with a human-readable error."
+      }
+    }
+  ]
+}
