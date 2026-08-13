@@ -44,6 +44,8 @@ def build_trip_plan(route_data: dict) -> dict:
     total_distance: float = route_data["distance_miles"]
     start_coords: list[float] = route_data["start_coords"]
     end_coords: list[float] = route_data["end_coords"]
+    start_query: str = route_data.get("start_query") or _coord_str(start_coords)
+    end_query: str = route_data.get("end_query") or _coord_str(end_coords)
 
     candidates = _build_route_candidates(geometry, total_distance)
     fuel_stops = _select_fuel_stops(candidates, total_distance)
@@ -53,7 +55,7 @@ def build_trip_plan(route_data: dict) -> dict:
     total_cost = _calculate_total_cost(
         fuel_stops, total_distance, no_stop_reference_price=reference_price,
     )
-    map_url = _build_map_url(start_coords, end_coords, fuel_stops)
+    map_url = _build_map_url(start_query, end_query, fuel_stops)
 
     return {
         "distance": round(total_distance, 2),
@@ -65,15 +67,25 @@ def build_trip_plan(route_data: dict) -> dict:
 
 
 def _build_map_url(
-    start_coords: list[float],
-    end_coords: list[float],
+    start_query: str,
+    end_query: str,
     fuel_stops: list[dict],
 ) -> str:
-    """Google Maps directions link. Coords are [lon, lat]; Maps wants lat,lon."""
+    """
+    Google Maps directions link.
+
+    Endpoints use the caller's original query strings ("Chicago, IL") for
+    readable labels. Waypoints use raw lat,lng because name-based waypoints
+    fail silently on Maps: any single stop the search can't disambiguate
+    (common OPIS names like "QUIKTRIP #7203") drops that pin AND prevents
+    the whole route from drawing. Coord waypoints always render the route;
+    Maps snaps each pin to the nearest POI for display, so the real station
+    identity lives in the JSON ``fuel_stops`` array (name/city/state).
+    """
     params: dict[str, str] = {
         "api": "1",
-        "origin": f"{start_coords[1]},{start_coords[0]}",
-        "destination": f"{end_coords[1]},{end_coords[0]}",
+        "origin": start_query,
+        "destination": end_query,
         "travelmode": "driving",
     }
     if fuel_stops:
@@ -81,6 +93,11 @@ def _build_map_url(
             f"{stop['latitude']},{stop['longitude']}" for stop in fuel_stops
         )
     return "https://www.google.com/maps/dir/?" + urlencode(params)
+
+
+def _coord_str(coords: list[float]) -> str:
+    """Fallback endpoint label when the caller's query string is missing."""
+    return f"{coords[1]},{coords[0]}"
 
 
 def _select_fuel_stops(

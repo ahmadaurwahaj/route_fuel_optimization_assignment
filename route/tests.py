@@ -31,9 +31,25 @@ class PlannerTests(SimpleTestCase):
     """The lookahead planner and cost model operate on plain tuples/dicts."""
 
     def test_build_map_url_no_stops(self):
-        url = optimizer._build_map_url([-74.0, 40.0], [-118.0, 34.0], [])
+        url = optimizer._build_map_url("New York, NY", "Los Angeles, CA", [])
         self.assertIn("https://www.google.com/maps/dir/", url)
         self.assertNotIn("waypoints", url)
+        self.assertIn("origin=New+York%2C+NY", url)
+        self.assertIn("destination=Los+Angeles%2C+CA", url)
+
+    def test_build_map_url_uses_named_endpoints_and_coord_waypoints(self):
+        stop = {"name": "PILOT #123", "city": "Concordia", "state": "MO",
+                "latitude": 38.98, "longitude": -93.57,
+                "price_per_gallon": 3.10, "distance_from_start": 400.0,
+                "detour_miles": 0.0, "geocode_source": "exit"}
+        url = optimizer._build_map_url("Chicago, IL", "Dallas, TX", [stop])
+        # Endpoints carry the caller's original query so the map labels them
+        # as "Chicago, IL" instead of an arbitrary POI Maps would snap to.
+        self.assertIn("origin=Chicago%2C+IL", url)
+        self.assertIn("destination=Dallas%2C+TX", url)
+        # Waypoints stay coord-based -- name-based waypoints fail silently on
+        # unresolved OPIS names and prevent the whole route from drawing.
+        self.assertIn("waypoints=38.98%2C-93.57", url)
 
     def test_optimal_plan_prefers_cheaper_lookahead(self):
         """Skip an expensive early station when a cheaper one is reachable."""

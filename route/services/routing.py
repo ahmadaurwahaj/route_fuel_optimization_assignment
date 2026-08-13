@@ -51,6 +51,11 @@ def get_route(start: str, end: str) -> tuple[dict | None, str | None]:
 
     route_data, err = _directions(start_coords, end_coords, api_key)
     if route_data is not None:
+        # Keep the caller's original query strings so downstream code can
+        # build a Google Maps link with human-readable endpoint labels
+        # instead of raw coords (Maps snaps coords to arbitrary POIs).
+        route_data["start_query"] = start
+        route_data["end_query"] = end
         cache.set(cache_key, route_data, timeout=settings.ROUTE_CACHE_TTL)
     return route_data, err
 
